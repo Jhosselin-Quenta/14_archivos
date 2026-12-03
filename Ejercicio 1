@@ -1,0 +1,98 @@
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <iomanip>
+
+using namespace std;
+
+// Estructura para representar cada artículo del almacén
+struct Articulo {
+    string codigo;
+    int nivelMinimo;
+    int nivelActual;
+    double precioUnitario;
+    string proveedor;
+};
+
+int main() {
+    ifstream archivo("stock.txt");
+    
+    // Verificar si el archivo se abrió correctamente
+    if (!archivo.is_open()) {
+        cerr << "Error: No se pudo abrir el archivo stock.txt" << endl;
+        return 1;
+    }
+
+    vector<Articulo> inventario;
+    string linea;
+
+    // Lectura línea por línea del archivo
+    while (getline(archivo, linea)) {
+        if (linea.empty()) continue; // Ignorar líneas en blanco
+
+        stringstream ss(linea);
+        string campo;
+        Articulo art;
+
+        // Extraer cada campo separado por ';'
+        getline(ss, art.codigo, ';');
+        
+        getline(ss, campo, ';');
+        art.nivelMinimo = stoi(campo);
+        
+        getline(ss, campo, ';');
+        art.nivelActual = stoi(campo);
+        
+        getline(ss, campo, ';');
+        art.precioUnitario = stod(campo);
+        
+        getline(ss, art.proveedor, ';');
+
+        inventario.push_back(art);
+    }
+    archivo.close();
+
+    // Variables para los cálculos finales
+    int cantidadReposicion = 0;
+    double valorTotalAlmacen = 0.0;
+
+    // Configuración de formato para mostrar decimales monetarios
+    cout << fixed << setprecision(2);
+    cout << "=========================================================================================" << endl;
+    cout << left << setw(10) << "CODIGO" 
+         << setw(12) << "MINIMO" 
+         << setw(12) << "ACTUAL" 
+         << setw(12) << "PRECIO" 
+         << setw(25) << "PROVEEDOR" 
+         << "ESTADO" << endl;
+    cout << "=========================================================================================" << endl;
+
+    // Procesar y mostrar los artículos
+    for (const auto& art : inventario) {
+        // Calcular el valor de las existencias de este artículo
+        valorTotalAlmacen += (art.nivelActual * art.precioUnitario);
+
+        // Verificar si requiere reposición
+        string estado = "";
+        if (art.nivelActual < art.nivelMinimo) {
+            estado = "HACER PEDIDO";
+            cantidadReposicion++;
+        }
+
+        // Imprimir registro formateado
+        cout << left << setw(10) << art.codigo
+             << setw(12) << art.nivelMinimo
+             << setw(12) << art.nivelActual
+             << setw(12) << art.precioUnitario
+             << setw(25) << art.proveedor
+             << estado << endl;
+    }
+
+    cout << "=========================================================================================" << endl;
+    cout << "Cantidad de articulos que requieren reposicion: " << cantidadReposicion << endl;
+    cout << "Valor total de las existencias del almacen:     S/ " << valorTotalAlmacen << endl;
+
+    return 0;
+}
